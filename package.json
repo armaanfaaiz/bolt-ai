@@ -2,7 +2,10 @@
   "name": "bolt-newer",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n be,fe -c blue,green \"npm run dev --prefix be\" \"npm run dev --prefix frontend\""
+    "dev": "concurrently -n be,fe -c blue,green \"npm run dev --prefix be\" \"npm run dev --prefix frontend\"",
+    "postinstall": "npm install --prefix be && npm install --prefix frontend",
+    "build": "npm run build --prefix frontend && npm run build --prefix be",
+    "start": "npm run start --prefix be"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

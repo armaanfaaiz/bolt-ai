@@ -1,5 +1,6 @@
 require("dotenv").config();
 import express from "express";
+import path from "path";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { BASE_PROMPT, getSystemPrompt } from "./prompts";
 import {basePrompt as nodeBasePrompt} from "./defaults/node";
@@ -153,8 +154,19 @@ function sendApiError(res: express.Response, e: unknown) {
 }
 
 const app = express();
-app.use(cors())
-app.use(express.json())
+app.use(cors());
+app.use(express.json());
+
+// Enable Cross-Origin Isolation headers required by WebContainers in production
+app.use((req, res, next) => {
+  res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  next();
+});
+
+// Serve frontend static build assets
+const distPath = path.join(__dirname, "../../frontend/dist");
+app.use(express.static(distPath));
 
 app.post("/template", async (req, res) => {
     try {
@@ -209,7 +221,20 @@ app.post("/chat", async (req, res) => {
     }
 });
 
-app.listen(3000, () => {
-  console.log("API listening on http://localhost:3000");
+// SPA Fallback for client-side routing
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/template") || req.path.startsWith("/chat")) {
+    return next();
+  }
+  res.sendFile(path.join(distPath, "index.html"), (err) => {
+    if (err) {
+      next();
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server listening on http://localhost:${PORT}`);
 });
 
