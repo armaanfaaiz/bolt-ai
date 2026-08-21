@@ -8,7 +8,7 @@ import { PreviewFrame } from '../components/PreviewFrame';
 import { Step, FileItem, StepType } from '../types';
 import axios from 'axios';
 import { BACKEND_URL } from '../config';
-import { parseXml } from '../steps';
+import { parseXml, decodeHtmlEntities } from '../steps';
 import { useWebContainer } from '../hooks/useWebContainer';
 import { Loader } from '../components/Loader';
 import { FollowUpComposer } from '../components/FollowUpComposer';
@@ -76,15 +76,16 @@ export function Builder() {
           if (!parsedPath.length) {
             // final file
             let file = currentFileStructure.find(x => x.path === currentFolder)
+            const sanitizedCode = decodeHtmlEntities(step.code);
             if (!file) {
               currentFileStructure.push({
                 name: currentFolderName,
                 type: 'file',
                 path: currentFolder,
-                content: step.code
+                content: sanitizedCode
               })
             } else {
-              file.content = step.code;
+              file.content = sanitizedCode;
             }
           } else {
             /// in a folder
