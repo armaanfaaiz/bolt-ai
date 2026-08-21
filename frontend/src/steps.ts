@@ -28,6 +28,15 @@ import { Step, StepType } from './types';
  * 
  * The input can have strings in the middle they need to be ignored
  */
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 export function parseXml(response: string): Step[] {
     // Extract the XML content between <boltArtifact> tags
     const xmlMatch = response.match(/<boltArtifact[^>]*>([\s\S]*?)<\/boltArtifact>/);
@@ -59,6 +68,7 @@ export function parseXml(response: string): Step[] {
     let match;
     while ((match = actionRegex.exec(xmlContent)) !== null) {
       const [, type, filePath, content] = match;
+      const decodedContent = decodeHtmlEntities(content.trim());
   
       if (type === 'file') {
         // File creation step
@@ -68,7 +78,7 @@ export function parseXml(response: string): Step[] {
           description: '',
           type: StepType.CreateFile,
           status: 'pending',
-          code: content.trim(),
+          code: decodedContent,
           path: filePath
         });
       } else if (type === 'shell') {
@@ -79,7 +89,7 @@ export function parseXml(response: string): Step[] {
           description: '',
           type: StepType.RunScript,
           status: 'pending',
-          code: content.trim()
+          code: decodedContent
         });
       }
     }
